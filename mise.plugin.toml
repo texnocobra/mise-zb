@@ -1,0 +1,6 @@
+[package-manager]
+# The host command that the hooks call; without it mise reports the manager as unavailable
+requires = ["zb"]
+# zb always installs the current version of a formula
+supports_version_pins = false
+os = ["macos"]
