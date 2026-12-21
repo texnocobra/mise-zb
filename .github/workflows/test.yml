@@ -1,0 +1,55 @@
+name: test
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install mise
+        run: |
+          curl -fsSL https://mise.run | sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Tests with a fake zb
+        run: |
+          mise --version
+          sh test/run.sh
+
+      - name: Install the real zb
+        run: |
+          # The same layout install.zsh uses; exported so every later step (and the hooks) sees it.
+          {
+            echo "ZEROBREW_ROOT=/opt/zerobrew"
+            echo "ZEROBREW_PREFIX=/opt/zerobrew"
+            echo "ZEROBREW_DIR=$HOME/.local/share/zerobrew"
+          } >> "$GITHUB_ENV"
+          curl -fsSL https://raw.githubusercontent.com/texnocobra/zerobrew-nightly/master/install.zsh | zsh
+
+      - name: Link the plugin
+        run: mise plugins link zb "$GITHUB_WORKSPACE"
+
+      - name: Install a formula with the real zb
+        run: |
+          mkdir -p ~/.config/mise
+          printf '[bootstrap.packages]\n"zb:hello" = "latest"\n' > ~/.config/mise/config.toml
+          mise bootstrap packages status
+          mise bootstrap packages apply --manager zb --yes
+          /opt/zerobrew/bin/hello
+          mise bootstrap packages status
+          mise bootstrap packages status --json | jq -e '.zb.packages[] | select(.package == "hello") | .state == "installed"'
+
+      - name: Prune the formula with the real zb
+        run: |
+          printf '[bootstrap.packages]\n' > ~/.config/mise/config.toml
+          mise bootstrap packages prune --manager zb --yes
+          zb list
+          test ! -e /opt/zerobrew/bin/hello
