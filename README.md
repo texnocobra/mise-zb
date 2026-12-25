@@ -36,8 +36,11 @@ a plain `mise plugins update zb` keeps the pinned tag.
 ## Limitations
 
 - No version pins: `zb` always installs the current version, so use `"latest"`.
-  mise skips pinned requests with a warning. To stay on a major version, use a versioned
-  formula, where `@` is part of the name: `"zb:postgresql@17" = "latest"`.
+  mise skips pinned requests with a warning. Homebrew keeps major versions as separate
+  formulae instead: `"zb:python@3.15" = "latest"` stays on Python 3.15, while
+  `"zb:ripgrep" = "latest"` has no such formula and follows the current release.
+- Request formulae by their own name, not an alias: zb records `python3` as the formula it
+  points to (`python@3.15` today), so `"zb:python3"` would always show as missing.
 - Plugin packages are applied after `[tools]`.
 - `upgrade` does not refresh the zb formula index (mise passes no update request to plugins there);
   run `zb update` first.
