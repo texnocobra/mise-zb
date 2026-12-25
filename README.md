@@ -36,7 +36,8 @@ a plain `mise plugins update zb` keeps the pinned tag.
 ## Limitations
 
 - No version pins: `zb` always installs the current version, so use `"latest"`.
-  mise skips pinned requests with a warning.
+  mise skips pinned requests with a warning. To stay on a major version, use a versioned
+  formula, where `@` is part of the name: `"zb:postgresql@17" = "latest"`.
 - Plugin packages are applied after `[tools]`.
 - `upgrade` does not refresh the zb formula index (mise passes no update request to plugins there);
   run `zb update` first.
