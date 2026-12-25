@@ -9,7 +9,7 @@ prefix, the same way the built-in `brew:` manager works with Homebrew.
 ```toml
 # ~/.config/mise/config.toml
 [bootstrap.plugins]
-zb = "https://github.com/texnocobra/mise-zb#v0.1.0"   # pin a tag
+zb = "https://github.com/texnocobra/mise-zb#v0.1.1"   # pin a tag
 
 [bootstrap.packages]
 "zb:ripgrep" = "latest"
@@ -22,6 +22,12 @@ mise bootstrap packages apply --manager zb        # install the missing ones in 
 mise bootstrap packages apply --manager zb --update   # `zb update` first, then install
 mise bootstrap packages upgrade --manager zb      # bring installed packages to the current version
 mise bootstrap packages prune --manager zb        # remove packages mise installed that no config declares
+```
+
+Without a config entry, install the plugin from the command line:
+
+```sh
+mise plugins install package:zb 'https://github.com/texnocobra/mise-zb#v0.1.1'
 ```
 
 To move to a new release, change the tag in the config and run `mise plugins update zb#<tag>`;
@@ -44,8 +50,13 @@ a plain `mise plugins update zb` keeps the pinned tag.
   ```
 
 - macOS only. Packages live in `/opt/zerobrew`; mise never owns their files.
+- Runs the external program `zb`. Tested with mise 2026.12.14 and zb 0.4.2.
 
 ## Tests
 
 `test/run.sh` runs the hooks against a fake `zb` in a throwaway mise home.
 CI installs the plugin from git, then installs and prunes a core and a tap formula with the real `zb`.
+
+## License
+
+MIT, see [LICENSE](LICENSE).
