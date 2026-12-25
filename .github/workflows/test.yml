@@ -8,9 +8,16 @@ on:
 permissions:
   contents: read
 
+# A new push to a PR cancels its older run; a push to master never cancels a running one.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   test:
     runs-on: macos-latest
+    # Green runs take about 5 minutes; a hung zb or download should not hold the runner for the default 6 hours.
+    timeout-minutes: 20
     env:
       # The commit under test (the PR head, also from a fork); mise accepts only a full sha after "#".
       PLUGIN_URL: ${{ github.server_url }}/${{ github.event.pull_request.head.repo.full_name || github.repository }}#${{ github.event.pull_request.head.sha || github.sha }}
