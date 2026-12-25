@@ -9,7 +9,7 @@ prefix, the same way the built-in `brew:` manager works with Homebrew.
 ```toml
 # ~/.config/mise/config.toml
 [bootstrap.plugins]
-zb = "https://github.com/texnocobra/mise-zb"
+zb = "https://github.com/texnocobra/mise-zb#v0.1.0"   # pin a tag
 
 [bootstrap.packages]
 "zb:ripgrep" = "latest"
@@ -19,14 +19,24 @@ zb = "https://github.com/texnocobra/mise-zb"
 ```sh
 mise bootstrap packages status                    # what is installed, what is missing
 mise bootstrap packages apply --manager zb        # install the missing ones in one `zb install`
+mise bootstrap packages apply --manager zb --update   # `zb update` first, then install
+mise bootstrap packages upgrade --manager zb      # bring installed packages to the current version
 mise bootstrap packages prune --manager zb        # remove packages mise installed that no config declares
 ```
+
+To move to a new release, change the tag in the config and run `mise plugins update zb#<tag>`;
+a plain `mise plugins update zb` keeps the pinned tag.
 
 ## Limitations
 
 - No version pins: `zb` always installs the current version, so use `"latest"`.
   mise skips pinned requests with a warning.
 - Plugin packages are applied after `[tools]`.
+- `upgrade` does not refresh the zb formula index (mise passes no update request to plugins there);
+  run `zb update` first.
+- `prune` removes only packages that mise installed itself. Formulae you installed with `zb` stay.
+- The hooks run `zb` with your environment, so `ZEROBREW_ROOT`, `ZEROBREW_PREFIX` and
+  `ZEROBREW_DIR` from your shell apply.
 - `zb` must be in `PATH`. On a fresh Mac the zerobrew installer puts it in `~/.local/bin`:
 
   ```sh
@@ -38,4 +48,4 @@ mise bootstrap packages prune --manager zb        # remove packages mise install
 ## Tests
 
 `test/run.sh` runs the hooks against a fake `zb` in a throwaway mise home.
-CI also installs and prunes a real formula with the real `zb`.
+CI installs the plugin from git, then installs and prunes a core and a tap formula with the real `zb`.
