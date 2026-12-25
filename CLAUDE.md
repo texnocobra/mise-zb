@@ -48,7 +48,8 @@ https://mise.jdx.dev/plugin-lua-modules.html (Context7 id: `/jdx/mise`)
   installed. No side effects, no prompts.
 - `PackageInstall` must respect `ctx.dry_run`: print what it would do, change nothing.
 - `ctx.update` is `true` for `apply --update`: run `zb update` once before the install.
-  `upgrade` calls `PackageInstall` without it (checked with mise 2026.12.14).
+  `upgrade` calls `PackageInstall` without it (checked with mise 2026.12.14); jdx/mise#17564
+  makes it always `true` on `upgrade`, not released as of 2026.12.18. The hooks need no change.
 - `error()` fails the whole batch. `print()` is shown as `mise [zb] ...`.
 - Hooks must never use `sudo`.
 - `cmd.exec(command, { env = {...} })` returns stdout. A non-zero exit raises a Lua error that
