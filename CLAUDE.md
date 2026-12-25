@@ -101,8 +101,8 @@ The repository is public: no private paths, hostnames, emails or tokens in any f
 
 ## Tests
 
-`test/run.sh` must pass locally and CI must be green on the pull request before you call the
-work done. `test/run.sh`:
+`test/run.sh` must pass locally before you call the work done; CI runs only on release tags
+(see "CI"). `test/run.sh`:
 
 1. creates a temp directory and sets `MISE_DATA_DIR`, `MISE_CONFIG_DIR`, `MISE_CACHE_DIR` and
    `MISE_STATE_DIR` inside it, so the owner's mise is never touched;
@@ -123,7 +123,8 @@ work done. `test/run.sh`:
 
 ## CI
 
-One workflow, one job on `macos-latest`, on pull requests and on pushes to `master`:
+One workflow, one job on `macos-latest`, only on pushed tags `v*` (owner decision: the macOS
+arm64 runner queue is too slow for every PR and push):
 
 1. install mise with its official script and run `test/run.sh`;
 2. install the real `zb` from https://github.com/texnocobra/zerobrew-nightly (`install.zsh`);
@@ -134,7 +135,7 @@ One workflow, one job on `macos-latest`, on pull requests and on pushes to `mast
    run from `/opt/zerobrew/bin` and that `status` reports both as installed;
 4. remove them from the config, run `prune --manager zb --yes`, check that the binaries are gone.
 
-A new push to a PR cancels its older run; the job is capped at 20 minutes.
+The job is capped at 20 minutes.
 
 The runner is disposable, so this is the place for real installs. No secrets are needed;
 set `permissions: contents: read`.
