@@ -30,8 +30,10 @@ Without a config entry, install the plugin from the command line:
 mise plugins install package:zb 'https://github.com/texnocobra/mise-zb#v0.1.1'
 ```
 
-To move to a new release, change the tag in the config and run `mise plugins update zb#<tag>`;
-a plain `mise plugins update zb` keeps the pinned tag.
+To move to a new release, change the tag in the config and run `mise bootstrap plugins apply`
+(mise 2026.12.16 and later; until you do, `mise bootstrap plugins status` shows `differs`).
+On older mise, run `mise plugins update zb#<tag>`: a plain `mise plugins update zb` keeps the
+pinned tag.
 
 ## Limitations
 
@@ -42,8 +44,8 @@ a plain `mise plugins update zb` keeps the pinned tag.
 - Request formulae by their own name, not an alias: zb records `python3` as the formula it
   points to (`python@3.15` today), so `"zb:python3"` would always show as missing.
 - Plugin packages are applied after `[tools]`.
-- `upgrade` does not refresh the zb formula index (mise passes no update request to plugins there);
-  run `zb update` first.
+- On mise 2026.12.18 and older, `upgrade` does not refresh the zb formula index (mise passes no
+  update request to plugins there, fixed upstream in jdx/mise#17564); run `zb update` first.
 - `prune` removes only packages that mise installed itself. Formulae you installed with `zb` stay.
 - The hooks run `zb` with your environment, so `ZEROBREW_ROOT`, `ZEROBREW_PREFIX` and
   `ZEROBREW_DIR` from your shell apply.
