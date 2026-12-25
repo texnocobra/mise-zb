@@ -46,10 +46,10 @@ packages zb:ripgrep zb:jq
 [ "$(state ripgrep)" = installed ] && pass "installed package" || fail "installed package (got '$(state ripgrep)')"
 [ "$(state jq)" = missing ] && pass "missing package" || fail "missing package (got '$(state jq)')"
 
-# 2. tap formula under both spellings of `zb list`
+# 2. a tap formula is matched by its full name only, as zb lists it
 packages zb:fluxcd/tap/flux
 printf 'flux 2.4.0\n' >"$ZB_LIST"
-[ "$(state fluxcd/tap/flux)" = installed ] && pass "tap formula listed as short name" || fail "tap formula listed as short name"
+[ "$(state fluxcd/tap/flux)" = missing ] && pass "core flux does not count as fluxcd/tap/flux" || fail "core flux does not count as fluxcd/tap/flux"
 printf 'fluxcd/tap/flux 2.4.0\n' >"$ZB_LIST"
 [ "$(state fluxcd/tap/flux)" = installed ] && pass "tap formula listed as full name" || fail "tap formula listed as full name"
 
@@ -101,5 +101,29 @@ packages zb:ripgrep
 reset_log
 mise bootstrap packages prune --manager zb --yes >/dev/null 2>&1 || true
 [ "$(cat "$ZB_LOG")" = "uninstall jq" ] && pass "prune uninstalls only jq" || fail "prune uninstalls only jq: $(cat "$ZB_LOG")"
+
+# 9. --update refreshes the zb index once, before the one install
+printf 'ripgrep 14.1.1\n' >"$ZB_LIST"
+packages zb:ripgrep zb:jq
+reset_log
+mise bootstrap packages apply --manager zb --update --yes >/dev/null 2>&1 || true
+[ "$(cat "$ZB_LOG")" = "$(printf 'update\ninstall jq')" ] && pass "--update runs zb update before install" || fail "--update runs zb update before install: $(cat "$ZB_LOG")"
+
+# 10. --update --dry-run changes nothing
+printf 'ripgrep 14.1.1\n' >"$ZB_LIST"
+reset_log
+mise bootstrap packages apply --manager zb --update --dry-run --yes >/dev/null 2>&1 || true
+[ ! -s "$ZB_LOG" ] && pass "--update --dry-run calls nothing" || fail "--update --dry-run calls nothing: $(cat "$ZB_LOG")"
+
+# 11. upgrade (no upgrade hook) -> one zb install with every installed package
+printf 'ripgrep 14.1.1\njq 1.7\n' >"$ZB_LIST"
+packages zb:ripgrep zb:jq zb:fd
+reset_log
+mise bootstrap packages upgrade --manager zb --yes >/dev/null 2>&1 || true
+if [ "$(grep -c '^install ' "$ZB_LOG")" = 1 ] && grep -q '^install.* ripgrep' "$ZB_LOG" && grep -q '^install.* jq' "$ZB_LOG" && ! grep -q fd "$ZB_LOG"; then
+  pass "upgrade: one zb install for installed packages"
+else
+  fail "upgrade: one zb install for installed packages: $(cat "$ZB_LOG")"
+fi
 
 [ "$fails" = 0 ] && echo "all tests passed" || { echo "$fails test(s) failed"; exit 1; }

@@ -47,6 +47,8 @@ https://mise.jdx.dev/plugin-lua-modules.html (Context7 id: `/jdx/mise`)
   requested `name` unchanged, `state` = `"installed"` or `"missing"`, `version` when
   installed. No side effects, no prompts.
 - `PackageInstall` must respect `ctx.dry_run`: print what it would do, change nothing.
+- `ctx.update` is `true` for `apply --update`: run `zb update` once before the install.
+  `upgrade` calls `PackageInstall` without it (checked with mise 2026.12.14).
 - `error()` fails the whole batch. `print()` is shown as `mise [zb] ...`.
 - Hooks must never use `sudo`.
 - `cmd.exec(command, { env = {...} })` returns stdout. A non-zero exit raises a Lua error that
@@ -62,9 +64,10 @@ Source: `zb_cli/src/cli.rs` and `commands/list.rs` in https://github.com/zerobre
 - `zb install <formulas...>` and `zb uninstall <formulas...>` take several names.
 - Tap formulae are requested by full name: `user/tap/formula`.
 - zb cannot install a chosen version, so `supports_version_pins = false`.
-
-Unknown, do not guess: whether `zb list` prints a tap formula as `flux` or as
-`fluxcd/tap/flux`. Support both: look up the full name first, then its last segment.
+- `zb list` prints a tap formula by its full name (`brewsci/bio/tantan 51` in CI with the real zb;
+  `install_name_for` in `zb_io/src/installer/install/plan.rs`). Match the full name only: a
+  last-segment lookup would let a core `flux` count as `fluxcd/tap/flux`.
+- `zb update` refreshes the cached formula index (`zb_cli/src/commands/update.rs`).
 
 ## Rules
 
@@ -90,8 +93,8 @@ The session runs inside srt (`srt-claude`). These limits are intentional; do not
 
 ## Git
 
-Work in a branch, commit there, publish it and open a pull request against `main`.
-Never push to `main` and never merge: the owner does that.
+Work in a branch, commit there, publish it and open a pull request against `master`.
+Never push to `master` and never merge: the owner does that.
 
 The repository is public: no private paths, hostnames, emails or tokens in any file.
 
@@ -107,23 +110,30 @@ work done. `test/run.sh`:
    `$MISE_CONFIG_DIR/config.toml` (do not name that directory `mise`, the sandbox blocks it);
 4. checks:
    - an installed and a missing package get the right state;
-   - a tap formula is found under both spellings;
+   - a tap formula is found by its full name, and a core formula of the same short name does not count;
    - `--dry-run` never calls `install`;
    - several missing packages give exactly one `zb install` call;
    - a failing `zb install` gives a non-zero exit code;
    - an empty `zb` (`No formulas installed.`) reports everything as missing;
-   - a name with shell characters is rejected and never reaches `zb`.
+   - a name with shell characters is rejected and never reaches `zb`;
+   - `prune` uninstalls only what mise installed and the config no longer declares;
+   - `--update` gives one `zb update` before the one `zb install`, and nothing with `--dry-run`;
+   - `upgrade` gives one `zb install` with the installed packages.
 
 ## CI
 
-One workflow, one job on `macos-latest`, on pull requests and on pushes to `main`:
+One workflow, one job on `macos-latest`, on pull requests and on pushes to `master`:
 
 1. install mise with its official script and run `test/run.sh`;
 2. install the real `zb` from https://github.com/texnocobra/zerobrew-nightly (`install.zsh`);
-3. with the plugin linked, install one small core formula through
-   `mise bootstrap packages apply --manager zb --yes`, check that its binary runs from
-   `/opt/zerobrew/bin` and that `status` reports it as installed;
-4. remove it from the config, run `prune --manager zb --yes`, check that the binary is gone.
+3. install the plugin as a user does, from `[bootstrap.plugins]` pinned to the full sha under test,
+   then install one small core formula and one tap formula with a relocatable arm64 bottle
+   (`hello`, `brewsci/bio/tantan`) through
+   `mise bootstrap packages apply --manager zb --yes`, print `zb list`, check that both binaries
+   run from `/opt/zerobrew/bin` and that `status` reports both as installed;
+4. remove them from the config, run `prune --manager zb --yes`, check that the binaries are gone.
+
+A new push to a PR cancels its older run; the job is capped at 20 minutes.
 
 The runner is disposable, so this is the place for real installs. No secrets are needed;
 set `permissions: contents: read`.
