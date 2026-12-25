@@ -35,6 +35,28 @@ To move to a new release, change the tag in the config and run `mise bootstrap p
 On older mise, run `mise plugins update zb#<tag>`: a plain `mise plugins update zb` keeps the
 pinned tag.
 
+### On a fresh Mac
+
+`zb` has to exist before mise installs the `zb:` packages. A `pre-packages` hook can install it
+in the same `mise bootstrap`: hooks run after the plugins are installed and before any packages,
+and the `zb:` packages come last. Hooks run on every bootstrap, so skip the installer once `zb`
+is there:
+
+```toml
+[bootstrap.hooks.pre-packages]
+description = "zerobrew"
+run = "command -v zb >/dev/null || curl -fsSL https://zerobrew.rs/install | bash"
+```
+
+The installer puts `zb` in `~/.local/bin` and runs `zb init`, which asks for `sudo` once to
+create `/opt/zerobrew`.
+It adds `~/.local/bin` to your shell config, but the running mise keeps its own `PATH`, so on
+the first run start it with that directory:
+
+```sh
+PATH="$HOME/.local/bin:$PATH" mise bootstrap
+```
+
 ## Limitations
 
 - No version pins: `zb` always installs the current version, so use `"latest"`.
@@ -49,11 +71,7 @@ pinned tag.
 - `prune` removes only packages that mise installed itself. Formulae you installed with `zb` stay.
 - The hooks run `zb` with your environment, so `ZEROBREW_ROOT`, `ZEROBREW_PREFIX` and
   `ZEROBREW_DIR` from your shell apply.
-- `zb` must be in `PATH`. On a fresh Mac the zerobrew installer puts it in `~/.local/bin`:
-
-  ```sh
-  PATH="$HOME/.local/bin:$PATH" mise bootstrap
-  ```
+- `zb` must be in the `PATH` mise starts with; see [On a fresh Mac](#on-a-fresh-mac).
 
 - macOS only. Packages live in `/opt/zerobrew`; mise never owns their files.
 - Runs the external program `zb`. Tested with mise 2026.12.14 and zb 0.4.2.
