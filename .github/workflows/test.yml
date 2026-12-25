@@ -11,8 +11,11 @@ permissions:
 jobs:
   test:
     runs-on: macos-latest
+    env:
+      # The commit under test (the PR head, also from a fork); mise accepts only a full sha after "#".
+      PLUGIN_URL: ${{ github.server_url }}/${{ github.event.pull_request.head.repo.full_name || github.repository }}#${{ github.event.pull_request.head.sha || github.sha }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Install mise
         run: |
@@ -34,22 +37,30 @@ jobs:
           } >> "$GITHUB_ENV"
           curl -fsSL https://raw.githubusercontent.com/texnocobra/zerobrew-nightly/master/install.zsh | zsh
 
-      - name: Link the plugin
-        run: mise plugins link zb "$GITHUB_WORKSPACE"
-
-      - name: Install a formula with the real zb
+      - name: Install the plugin from git, as a user would
         run: |
           mkdir -p ~/.config/mise
-          printf '[bootstrap.packages]\n"zb:hello" = "latest"\n' > ~/.config/mise/config.toml
+          printf '[bootstrap.plugins]\nzb = "%s"\n' "$PLUGIN_URL" > ~/.config/mise/config.toml
+          mise bootstrap plugins apply --yes
+          mise bootstrap plugins status
+
+      - name: Install a core and a tap formula with the real zb
+        run: |
+          printf '[bootstrap.plugins]\nzb = "%s"\n\n[bootstrap.packages]\n"zb:hello" = "latest"\n"zb:brewsci/bio/tantan" = "latest"\n' "$PLUGIN_URL" > ~/.config/mise/config.toml
           mise bootstrap packages status
           mise bootstrap packages apply --manager zb --yes
+          # Shows how zb names a tap formula: full "brewsci/bio/tantan" or short "tantan".
+          zb list
           /opt/zerobrew/bin/hello
+          /opt/zerobrew/bin/tantan --help | grep -q 'Usage:'
           mise bootstrap packages status
-          mise bootstrap packages status --json | jq -e '.zb.packages[] | select(.package == "hello") | .state == "installed"'
+          mise bootstrap packages status --json |
+            jq -e '[.zb.packages[] | select(.package == "hello" or .package == "brewsci/bio/tantan")] | length == 2 and all(.state == "installed")'
 
-      - name: Prune the formula with the real zb
+      - name: Prune the formulae with the real zb
         run: |
-          printf '[bootstrap.packages]\n' > ~/.config/mise/config.toml
+          printf '[bootstrap.plugins]\nzb = "%s"\n' "$PLUGIN_URL" > ~/.config/mise/config.toml
           mise bootstrap packages prune --manager zb --yes
           zb list
           test ! -e /opt/zerobrew/bin/hello
+          test ! -e /opt/zerobrew/bin/tantan
