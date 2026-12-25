@@ -46,10 +46,10 @@ packages zb:ripgrep zb:jq
 [ "$(state ripgrep)" = installed ] && pass "installed package" || fail "installed package (got '$(state ripgrep)')"
 [ "$(state jq)" = missing ] && pass "missing package" || fail "missing package (got '$(state jq)')"
 
-# 2. tap formula under both spellings of `zb list`
+# 2. a tap formula is matched by its full name only, as zb lists it
 packages zb:fluxcd/tap/flux
 printf 'flux 2.4.0\n' >"$ZB_LIST"
-[ "$(state fluxcd/tap/flux)" = installed ] && pass "tap formula listed as short name" || fail "tap formula listed as short name"
+[ "$(state fluxcd/tap/flux)" = missing ] && pass "core flux does not count as fluxcd/tap/flux" || fail "core flux does not count as fluxcd/tap/flux"
 printf 'fluxcd/tap/flux 2.4.0\n' >"$ZB_LIST"
 [ "$(state fluxcd/tap/flux)" = installed ] && pass "tap formula listed as full name" || fail "tap formula listed as full name"
 

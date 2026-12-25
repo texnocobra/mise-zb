@@ -12,8 +12,8 @@ function PLUGIN:PackageInstalled(ctx)
 
     local results = {}
     for _, pkg in ipairs(ctx.packages) do
-        -- It is unknown whether zb lists a tap formula as "user/tap/formula" or "formula": try both.
-        local version = installed[pkg.name] or installed[pkg.name:match("[^/]+$")]
+        -- zb lists a tap formula by its full "user/tap/formula" name, so a core formula of the same short name never matches.
+        local version = installed[pkg.name]
         table.insert(results, {
             name = pkg.name,
             state = version and "installed" or "missing",
